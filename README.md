@@ -1,4 +1,3 @@
-cd /root/sigma-node && cat << 'EOF' > README.md
 # SIGMA BOT
 
 WhatsApp bot dengan arsitektur hibrida **Node.js** (`/root/sigma-node/`) sebagai *frontend* WhatsApp & command parser serta **Python** (`/root/sigma-bot/`) sebagai *backend* pemrosesan media, AI, dan konversi dokumen.
