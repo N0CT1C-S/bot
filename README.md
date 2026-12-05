@@ -1,40 +1,17 @@
-# SIGMA BOT Sound Sticker — corrected install
+cd /root/sigma-node && cat << 'EOF' > README.md
+# SIGMA BOT
 
-This version fixes the previous install mistake: `wa-sound-sticker@1.0.0` is not available from the npm registry in the user's environment. It now installs the library directly from its public GitHub repository.
+WhatsApp bot dengan arsitektur hibrida **Node.js** (`/root/sigma-node/`) sebagai *frontend* WhatsApp & command parser serta **Python** (`/root/sigma-bot/`) sebagai *backend* pemrosesan media, AI, dan konversi dokumen.
 
-## Linux package manager
+## Fitur Utama
 
-The earlier `apt: command not found` indicates this system does not use APT. On Arch Linux, install dependencies with:
+- **AI & Interaksi:** `.ai <pertanyaan>`, `.roast`, `.qr <teks/link>`, `.scanqr` / `.readqr`, `.bkp`
+- **Audio, Video & Stiker:** `.stiker` / `.s`, `.sa` / `.stikeraudio`, `.jpg` / `.toimg`, `.gif`, `.nobg` / `.removebg`, `.snobg` / `.stikernobg`, `.mp3`, `.dl <link>`, `.play` / `.ytmp3 <judul/link>`, `.spotify` / `.sp <link>`
+- **Leaderboard & XP:** `.level` / `.rank`, `.leaderboard` / `.lb`
+- **Convert & Dokumen (Maks. 20 MB):** `.topdf` / `.conv pdf`, `.toword` / `.conv docx`, `.toexcel` / `.conv xlsx`, `.zippdf` / `.conv zip`
 
-```bash
-sudo pacman -Syu
-sudo pacman -S --needed ffmpeg nodejs npm git
-```
-
-If the system is Fedora, openSUSE, or another distribution, use that distribution's package manager instead.
-
-## Install project dependencies
+## Menjalankan Layanan (systemd)
 
 ```bash
-npm install
-cp .env.example .env
-npm run check
-npm start
-```
-
-Node.js >= 20 and FFmpeg/FFprobe are required. Node 26 is above the package's minimum, but if native dependencies fail to build, use Node 22 LTS.
-
-## Usage
-
-- Send a short video with caption `.sa`.
-- Or reply to an existing video with `.sa`.
-- For a still image: send image with caption `.sa`, then send a voice note or audio file in the same chat within 5 minutes.
-
-The sound sticker uses WhatsApp's special `audioStickerMessage` payload. It is not a normal WebP sticker followed by a separate voice note.
-
-## Important
-
-- Test using a separate WhatsApp linked-device session. Do not run Python and Node bots simultaneously with the same WhatsApp session.
-- Keep `auth/` private; never upload it or share QR codes.
-- This Node project only implements the sound-sticker workflow; it is not a complete migration of every Python SIGMA BOT feature.
-- Sound-sticker playback depends on recipient WhatsApp client support, which is being rolled out gradually.
+systemctl status sigmabot.service sigmanode.service --no-pager
+systemctl restart sigmabot.service sigmanode.service
