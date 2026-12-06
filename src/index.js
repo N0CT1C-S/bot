@@ -818,7 +818,7 @@ async function handleMessage(sock, msg) {
       cmd === '.setlevel' || cmd.startsWith('.setlevel') ||
       cmd === '.resetxp' || cmd.startsWith('.resetxp')
     ) {
-      if (!Owner) {
+      if (!isOwner) {
         return;
       }
 
