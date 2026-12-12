@@ -1,0 +1,13 @@
+node_modules/
+venv/
+__pycache__/
+*.pyc
+.env
+*.log
+auth/
+auth_info*
+session*
+banned_users.json
+levelDb.json
+levels.json
+active_chats.json
