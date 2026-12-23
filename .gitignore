@@ -1,9 +1,8 @@
-node_modules/
-venv/
-.venv/
-__pycache__/
 .env
-*.log
-auth*/
-session*/
-*.sqlite3*
+auth/
+node_modules/
+__pycache__/
+*.bak
+*.bak*
+*.rusak
+target/
