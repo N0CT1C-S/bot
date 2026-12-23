@@ -58,6 +58,7 @@ struct MediaReq {
 struct QrReq {
     text: Option<String>,
     file_b64: Option<String>,
+    ext: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -87,7 +88,6 @@ async fn handle_ai(
     let has_media = req.media_b64.as_ref().map(|s| !s.is_empty()).unwrap_or(false);
 
     if !has_media {
-        // 1. Groq
         if !st.groq_key.is_empty() {
             let body = json!({
                 "model": "llama-3.3-70b-versatile",
@@ -114,7 +114,6 @@ async fn handle_ai(
             }
         }
 
-        // 2. OpenRouter
         if !st.openrouter_key.is_empty() {
             let body = json!({
                 "model": "deepseek/deepseek-chat",
@@ -143,7 +142,6 @@ async fn handle_ai(
         }
     }
 
-    // 3. Gemini (juga wajib untuk multimodal/media)
     if !st.gemini_key.is_empty() {
         let mut parts = vec![json!({ "text": req.prompt })];
         if let Some(b64) = req.media_b64 {
@@ -177,11 +175,73 @@ async fn handle_ai(
     Err(err_resp(StatusCode::BAD_GATEWAY, "Semua provider AI gagal merespons."))
 }
 
+async fn upload_media_ke_url(raw_bytes: &[u8], ext: &str) -> Result<String, String> {
+    if raw_bytes.len() > 50 * 1024 * 1024 {
+        return Err("Ukuran media maksimal 50 MB untuk dijadikan QR Code.".to_string());
+    }
+    let clean_ext = if ext.starts_with('.') {
+        ext.to_string()
+    } else if ext.is_empty() {
+        ".jpg".to_string()
+    } else {
+        format!(".{ext}")
+    };
+    let tmp_path = env::temp_dir().join(format!("sigma-qr-{}{}", Uuid::new_v4(), clean_ext));
+    fs::write(&tmp_path, raw_bytes).await.map_err(|e| e.to_string())?;
+    let file_arg = format!("files[]=@{}", tmp_path.to_string_lossy());
+    let tmp_arg = format!("file=@{}", tmp_path.to_string_lossy());
+
+    if let Ok(out) = tokio::process::Command::new("curl")
+        .args(["-sS", "--max-time", "45", "-F", &file_arg, "https://uguu.se/upload?output=text"])
+        .output()
+        .await
+    {
+        let url = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if out.status.success() && url.starts_with("http") {
+            let _ = fs::remove_file(&tmp_path).await;
+            return Ok(url);
+        }
+    }
+
+    if let Ok(out) = tokio::process::Command::new("curl")
+        .args(["-sS", "--max-time", "45", "-F", &tmp_arg, "https://tmpfiles.org/api/v1/upload"])
+        .output()
+        .await
+    {
+        if out.status.success() {
+            if let Ok(data) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                if let Some(raw_url) = data["data"]["url"].as_str() {
+                    if raw_url.starts_with("http") {
+                        let _ = fs::remove_file(&tmp_path).await;
+                        return Ok(raw_url.replacen("tmpfiles.org/", "tmpfiles.org/dl/", 1));
+                    }
+                }
+            }
+        }
+    }
+
+    let _ = fs::remove_file(&tmp_path).await;
+    Err("Semua server hosting sedang tidak merespons.".to_string())
+}
+
 async fn handle_qr(Json(req): Json<QrReq>) -> impl IntoResponse {
-    let data = req.text.unwrap_or_default();
-    if data.trim().is_empty() {
+    let mut data = req.text.unwrap_or_default().trim().to_string();
+    let file_b64 = req.file_b64.unwrap_or_default();
+    let ext = req.ext.unwrap_or_else(|| ".jpg".to_string());
+
+    if data.is_empty() && !file_b64.is_empty() {
+        let raw = B64
+            .decode(&file_b64)
+            .map_err(|e| err_resp(StatusCode::BAD_REQUEST, format!("Base64 tidak valid: {e}")))?;
+        data = upload_media_ke_url(&raw, &ext)
+            .await
+            .map_err(|e| err_resp(StatusCode::BAD_GATEWAY, e))?;
+    }
+
+    if data.is_empty() {
         return Err(err_resp(StatusCode::BAD_REQUEST, "Teks QR kosong."));
     }
+
     let code = QrCode::new(data.as_bytes())
         .map_err(|e| err_resp(StatusCode::BAD_REQUEST, format!("Gagal membuat QR: {e}")))?;
     let img = code.render::<Luma<u8>>().min_dimensions(512, 512).build();
@@ -229,24 +289,43 @@ async fn handle_media(
     State(st): State<Arc<AppState>>,
     Json(req): Json<MediaReq>,
 ) -> impl IntoResponse {
-    // Proxy nobg / stiker_nobg ke Python fallback jika ada
     if req.target == "nobg" || req.target == "stiker_nobg" {
-        let url = format!("{}/media", st.py_fallback_url);
-        let r = st.http
-            .post(&url)
-            .json(&json!({ "file_b64": req.file_b64, "target": req.target }))
-            .send()
-            .await
-            .map_err(|e| err_resp(StatusCode::BAD_GATEWAY, format!("Python fallback offline: {e}")))?;
-        let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
-        let val: serde_json::Value = r.json().await.unwrap_or_else(|_| json!({ "detail": "Invalid response" }));
-        return if status.is_success() {
-            Ok(Json(FileRes {
-                file_b64: val["file_b64"].as_str().unwrap_or_default().to_string(),
-            }))
+        let raw = B64
+            .decode(&req.file_b64)
+            .map_err(|e| err_resp(StatusCode::BAD_REQUEST, format!("Base64 invalid: {e}")))?;
+        let tmp_dir = env::temp_dir().join(format!("sigma-nobg-{}", Uuid::new_v4()));
+        fs::create_dir_all(&tmp_dir).await.map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        let in_path = tmp_dir.join("in.png");
+        let nobg_path = tmp_dir.join("nobg.png");
+        fs::write(&in_path, &raw).await.map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+        let in_s = in_path.to_string_lossy().to_string();
+        let nobg_s = nobg_path.to_string_lossy().to_string();
+        let py_bin = env::var("PYTHON_BIN").unwrap_or_else(|_| "python3".to_string());
+        if let Err(e) = run_cmd(&py_bin, &["/root/sigma-rust/py_scripts/nobg.py", &in_s, &nobg_s]).await {
+            let _ = fs::remove_dir_all(&tmp_dir).await;
+            return Err(err_resp(StatusCode::INTERNAL_SERVER_ERROR, e));
+        }
+
+        let final_path = if req.target == "stiker_nobg" {
+            let out = tmp_dir.join("out.webp");
+            let out_s = out.to_string_lossy().to_string();
+            if let Err(e) = run_cmd("ffmpeg", &[
+                "-y", "-i", &nobg_s,
+                "-vf", "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000",
+                "-c:v", "libwebp", "-q:v", "80", &out_s
+            ]).await {
+                let _ = fs::remove_dir_all(&tmp_dir).await;
+                return Err(err_resp(StatusCode::INTERNAL_SERVER_ERROR, e));
+            }
+            out
         } else {
-            Err((status, Json(val)))
+            nobg_path
         };
+
+        let out_bytes = fs::read(&final_path).await.map_err(|e| err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+        let _ = fs::remove_dir_all(&tmp_dir).await;
+        return Ok(Json(FileRes { file_b64: B64.encode(out_bytes) }));
     }
 
     let raw = B64
@@ -332,7 +411,6 @@ async fn handle_dl(
 ) -> impl IntoResponse {
     let url = req.query.trim().to_string();
 
-    // Fast path TikTok via tikwm API (native Rust, tanpa yt-dlp)
     if url.to_lowercase().contains("tiktok.com") {
         let mut req_url = reqwest::Url::parse("https://www.tikwm.com/api/").unwrap();
         req_url.query_pairs_mut().append_pair("url", &url);
@@ -369,7 +447,6 @@ async fn handle_dl(
         }
     }
 
-    // Fallback turbo yt-dlp untuk IG / YT Shorts / X / TikTok jika API gagal
     let tmp_dir = env::temp_dir().join(format!("sigma-dl-{}", Uuid::new_v4()));
     let _ = fs::create_dir_all(&tmp_dir).await;
     let out_tpl = tmp_dir.join("video.%(ext)s").to_string_lossy().to_string();
@@ -431,17 +508,60 @@ async fn handle_mp3(Json(req): Json<QueryReq>) -> impl IntoResponse {
 }
 
 async fn handle_convert_proxy(
-    State(st): State<Arc<AppState>>,
     Json(body): Json<serde_json::Value>,
 ) -> impl IntoResponse {
-    let url = format!("{}/convert", st.py_fallback_url);
-    match st.http.post(&url).json(&body).send().await {
-        Ok(r) => {
-            let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
-            let val: serde_json::Value = r.json().await.unwrap_or_else(|_| json!({ "detail": "Invalid response" }));
-            (status, Json(val))
+    let file_b64 = body["file_b64"].as_str().unwrap_or_default();
+    let target = body["target"].as_str().unwrap_or_default();
+    let filename = body["filename"].as_str().unwrap_or("doc.pdf");
+
+    if target != "docx" {
+        if target != "pdf" {
+            return err_resp(StatusCode::BAD_REQUEST, format!("Target convert '{target}' belum dipindah ke CLI."));
         }
-        Err(e) => err_resp(StatusCode::BAD_GATEWAY, format!("Python fallback offline: {e}")),
+    }
+
+    let raw = match B64.decode(file_b64) {
+        Ok(b) => b,
+        Err(e) => return err_resp(StatusCode::BAD_REQUEST, format!("Base64 invalid: {e}")),
+    };
+
+    let tmp_dir = env::temp_dir().join(format!("sigma-conv-{}", Uuid::new_v4()));
+    let _ = fs::create_dir_all(&tmp_dir).await;
+    let in_path = tmp_dir.join(filename);
+    let out_ext = if target == "pdf" { "pdf" } else { "docx" };
+    let out_name = PathBuf::from(filename).with_extension(out_ext).file_name().unwrap_or_default().to_string_lossy().to_string();
+    let out_path = tmp_dir.join(&out_name);
+    if let Err(e) = fs::write(&in_path, &raw).await {
+        let _ = fs::remove_dir_all(&tmp_dir).await;
+        return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());
+    }
+
+    let py_bin = env::var("PYTHON_BIN").unwrap_or_else(|_| "python3".to_string());
+    let script = if target == "pdf" {
+        "/root/sigma-rust/py_scripts/to_pdf.py"
+    } else {
+        "/root/sigma-rust/py_scripts/pdf_to_docx.py"
+    };
+    let res = run_cmd(&py_bin, &[
+        script,
+        &in_path.to_string_lossy(),
+        &out_path.to_string_lossy(),
+    ]).await;
+
+    if let Err(e) = res {
+        let _ = fs::remove_dir_all(&tmp_dir).await;
+        return err_resp(StatusCode::INTERNAL_SERVER_ERROR, e);
+    }
+
+    match fs::read(&out_path).await {
+        Ok(bytes) => {
+            let _ = fs::remove_dir_all(&tmp_dir).await;
+            (StatusCode::OK, Json(json!({ "file_b64": B64.encode(bytes), "filename": out_name })))
+        }
+        Err(e) => {
+            let _ = fs::remove_dir_all(&tmp_dir).await;
+            err_resp(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
+        }
     }
 }
 
@@ -468,6 +588,7 @@ async fn main() {
         .route("/mp3", post(handle_mp3))
         .route("/convert", post(handle_convert_proxy))
         .layer(RequestBodyLimitLayer::new(30 * 1024 * 1024))
+                .layer(axum::extract::DefaultBodyLimit::max(50 * 1024 * 1024))
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:5000")
