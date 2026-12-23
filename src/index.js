@@ -1701,7 +1701,7 @@ const MENU_TEXT = `*SIGMA BOT*
 
 async function callPython(endpoint, payload) {
   const bodyStr = JSON.stringify(payload);
-  const maxBodyBytes = 25 * 1024 * 1024; // Batas aman ~25MB payload JSON
+  const maxBodyBytes = 25 * 1024 * 1024;
   if (Buffer.byteLength(bodyStr, 'utf8') > maxBodyBytes) {
     throw new Error('Ukuran file terlalu besar untuk diproses Python API (maksimal ~18 MB).');
   }
