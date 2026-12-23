@@ -1738,7 +1738,7 @@ async function callPython(endpoint, payload) {
       try {
         data = rawText ? JSON.parse(rawText) : {};
       } catch {
-        throw new Error(`Respon Python API tidak valid (${res.status}): ${rawText.slice(0, 120)}`);
+        throw new Error(`Respon Rust API tidak valid (${res.status}): ${rawText.slice(0, 120)}`);
       }
 
       if (!res.ok) {
@@ -2342,31 +2342,58 @@ function loadSoundStickerCache() {
   try {
     if (!fsSync.existsSync(SOUND_CACHE_FILE)) return;
     const raw = fsSync.readFileSync(SOUND_CACHE_FILE, 'utf8');
-    const entries = JSON.parse(raw, (k, v) =>
-      v && typeof v === 'object' && v.__b64 ? Buffer.from(v.__b64, 'base64') : v
-    );
+    const entries = JSON.parse(raw, (k, v) => {
+      if (v && typeof v === 'object' && v.__b64) return Buffer.from(v.__b64, 'base64');
+      if (v && typeof v === 'object' && v.type === 'Buffer' && Array.isArray(v.data)) return Buffer.from(v.data);
+      return v;
+    });
     for (const [k, v] of entries) soundStickerCache.set(k, v);
   } catch {}
+}
+
+function clonePlainValue(v) {
+  if (v == null) return v;
+  if (Buffer.isBuffer(v) || v instanceof Uint8Array) return Buffer.from(v);
+  if (typeof v === 'object') {
+    if (typeof v.toNumber === 'function') return v.toNumber();
+    if (Array.isArray(v)) return v.map(clonePlainValue);
+    const out = {};
+    for (const k of Object.keys(v)) out[k] = clonePlainValue(v[k]);
+    return out;
+  }
+  return v;
 }
 
 function saveSoundStickerCache() {
   try {
     const entries = Array.from(soundStickerCache.entries()).slice(-300);
-    const json = JSON.stringify(entries, (k, v) =>
-      Buffer.isBuffer(v) || v instanceof Uint8Array
-        ? { __b64: Buffer.from(v).toString('base64') }
-        : v
-    );
+    const json = JSON.stringify(entries, function (k, v) {
+      const raw = this?.[k];
+      if (Buffer.isBuffer(raw) || raw instanceof Uint8Array) {
+        return { __b64: Buffer.from(raw).toString('base64') };
+      }
+      return v;
+    });
     fsSync.writeFileSync(SOUND_CACHE_FILE, json);
-  } catch {}
+  } catch (e) { logger.error({ err: String(e) }, 'saveSoundStickerCache ERR'); }
 }
 
 function cacheSoundSticker(msgObj) {
   try {
     if (!msgObj?.message) return;
     const info = extractSoundStickerInfo(msgObj);
-    if (!info?.hasAudio) return;
-    const entry = { key: msgObj.key, message: msgObj.message };
+    if (!info?.hasAudio || !info.stickerMessage) return;
+
+    const plainSticker = clonePlainValue(info.stickerMessage);
+    if (info.audioMessage) {
+      plainSticker.audioMessage = clonePlainValue(info.audioMessage);
+    }
+
+    const entry = {
+      key: clonePlainValue(msgObj.key),
+      message: { stickerMessage: plainSticker },
+    };
+
     let updated = false;
     if (msgObj.key?.id) {
       soundStickerCache.set('id:' + msgObj.key.id, entry);
@@ -2378,7 +2405,7 @@ function cacheSoundSticker(msgObj) {
       updated = true;
     }
     if (updated) saveSoundStickerCache();
-  } catch {}
+  } catch (e) { logger.error({ err: String(e) }, 'cacheSoundSticker ERR'); }
 }
 
 function resolveCachedSoundSticker(targetMsg, targetMedia) {
@@ -3610,8 +3637,10 @@ if (
       cmd === '.zippdf' ||
       cmd.startsWith('.conv ')
     ) {
-      if (targetMedia?.type !== 'documentMessage') {
-        await sock.sendMessage(jid, { text: 'Kirim atau reply file dokumen/PDF/ZIP dengan perintah konversi.' }, { quoted: msg });
+      const isDoc = targetMedia?.type === 'documentMessage';
+      const isImg = targetMedia?.type === 'imageMessage';
+      if (!isDoc && !(isImg && cmd === '.topdf')) {
+        await sock.sendMessage(jid, { text: 'Kirim atau reply file dokumen/PDF/ZIP (atau gambar untuk `.topdf`).' }, { quoted: msg });
         return;
       }
       let targetFmt = 'pdf';
@@ -3621,7 +3650,9 @@ if (
       else if (cmd.startsWith('.conv ')) targetFmt = cmd.slice(6).trim();
 
       const buf = await downloadToBuffer(sock, targetKey, targetMedia);
-      const filename = targetMedia.content.fileName || 'dokumen.pdf';
+      const filename = isImg
+        ? `gambar${mimeExt(targetMedia.content.mimetype) || '.jpg'}`
+        : (targetMedia.content.fileName || 'dokumen.pdf');
       const res = await callPython('/convert', {
         file_b64: buf.toString('base64'),
         filename,
