@@ -402,7 +402,6 @@ function buatProgressBar(current, max, len = 12) {
 }
 
 const BENDERA_BANK = [
-  // Asia
   { flag: '🇮🇩', answers: ['indonesia'], hint: 'Asia Tenggara • Negara kepulauan terbesar di dunia, ibu kota Jakarta' },
   { flag: '🇲🇾', answers: ['malaysia'], hint: 'Asia Tenggara • Negeri Jiran, Menara Kembar Petronas di Kuala Lumpur' },
   { flag: '🇸🇬', answers: ['singapura', 'singapore'], hint: 'Asia Tenggara • Negara kota dengan ikon Merlion' },
@@ -451,7 +450,6 @@ const BENDERA_BANK = [
   { flag: '🇦🇲', answers: ['armenia'], hint: 'Kaukasus • Ibu kota Yerevan, dekat Gunung Ararat' },
   { flag: '🇨🇾', answers: ['siprus', 'cyprus'], hint: 'Mediterania Timur • Menampilkan peta pulau negaranya sendiri di atas ranting zaitun' },
 
-  // Eropa
   { flag: '🇬🇧', answers: ['inggris', 'britania raya', 'united kingdom', 'uk'], hint: 'Eropa Barat • Union Jack, ibu kota London' },
   { flag: '🇮🇪', answers: ['irlandia', 'ireland'], hint: 'Eropa Barat • Triwarna vertikal hijau-putih-oranye, ibu kota Dublin' },
   { flag: '🇫🇷', answers: ['prancis', 'perancis', 'france'], hint: 'Eropa Barat • Menara Eiffel, ibu kota Paris' },
@@ -497,7 +495,6 @@ const BENDERA_BANK = [
   { flag: '🇦🇱', answers: ['albania'], hint: 'Eropa Tenggara (Balkan) • Elang hitam berkepala dua di latar merah, ibu kota Tirana' },
   { flag: '🇧🇬', answers: ['bulgaria'], hint: 'Eropa Tenggara (Balkan) • Garis horizontal putih-hijau-merah, ibu kota Sofia' },
 
-  // Afrika
   { flag: '🇪🇬', answers: ['mesir', 'egypt'], hint: 'Afrika Utara • Piramida Giza dan Elang Saladin emas di tengah, ibu kota Kairo' },
   { flag: '🇱🇾', answers: ['libya'], hint: 'Afrika Utara • Bulan sabit dan bintang putih di garis hitam tengah, ibu kota Tripoli' },
   { flag: '🇹🇳', answers: ['tunisia'], hint: 'Afrika Utara • Bulan sabit dan bintang merah dalam lingkaran putih di tengah latar merah' },
@@ -553,7 +550,6 @@ const BENDERA_BANK = [
   { flag: '🇸🇨', answers: ['seychelles'], hint: 'Afrika • Negara kepulauan di Samudra Hindia dengan bendera sinar pelangi miring' },
   { flag: '🇰🇲', answers: ['komoro', 'comoros'], hint: 'Afrika • Bulan sabit dan empat bintang putih di segitiga hijau dengan empat garis warna' },
 
-  // Amerika Utara, Tengah & Karibia
   { flag: '🇺🇸', answers: ['amerika serikat', 'amerika', 'usa', 'united states', 'as'], hint: 'Amerika Utara • 50 bintang dan 13 garis merah-putih, ibu kota Washington D.C.' },
   { flag: '🇨🇦', answers: ['kanada', 'canada'], hint: 'Amerika Utara • Daun maple merah di tengah latar putih, ibu kota Ottawa' },
   { flag: '🇲🇽', answers: ['meksiko', 'mexico'], hint: 'Amerika Utara • Elang hinggap di atas kaktus sambil mencengkeram ular di tengah triwarna' },
@@ -578,7 +574,6 @@ const BENDERA_BANK = [
   { flag: '🇦🇬', answers: ['antigua dan barbuda', 'antigua', 'antigua and barbuda'], hint: 'Karibia • Matahari terbit emas di atas garis biru-putih diapit dua segitiga merah' },
   { flag: '🇰🇳', answers: ['saint kitts dan nevis', 'saint kitts', 'st kitts'], hint: 'Karibia • Pita diagonal hitam dengan dua bintang putih memisahkan hijau dan merah' },
 
-  // Amerika Selatan
   { flag: '🇧🇷', answers: ['brasil', 'brazil'], hint: 'Amerika Selatan • Bola langit biru berbintang di dalam belah ketupat kuning, ibu kota Brasilia' },
   { flag: '🇦🇷', answers: ['argentina'], hint: 'Amerika Selatan • Matahari Mei di tengah garis biru muda-putih-biru muda, ibu kota Buenos Aires' },
   { flag: '🇨🇱', answers: ['chili', 'chile'], hint: 'Amerika Selatan • Satu bintang putih di kotak biru pojok kiri atas, negara memanjang di pesisir Pasifik' },
@@ -592,7 +587,6 @@ const BENDERA_BANK = [
   { flag: '🇬🇾', answers: ['guyana'], hint: 'Amerika Selatan • Anak panah emas bertepi putih di dalam segitiga merah di latar hijau' },
   { flag: '🇸🇷', answers: ['suriname'], hint: 'Amerika Selatan • Banyak keturunan Jawa, bintang kuning besar di tengah garis merah, ibu kota Paramaribo' },
 
-  // Oseania & Pasifik
   { flag: '🇦🇺', answers: ['australia'], hint: 'Oseania • Union Jack, Bintang Persemakmuran, dan rasi Salib Selatan, ibu kota Canberra' },
   { flag: '🇳🇿', answers: ['selandia baru', 'new zealand'], hint: 'Oseania • Empat bintang merah bertepi putih membentuk Salib Selatan, ibu kota Wellington' },
   { flag: '🇵🇬', answers: ['papua nugini', 'papua new guinea'], hint: 'Oseania • Berbatasan darat langsung dengan Provinsi Papua Indonesia, bergambar burung Cenderawasih' },
@@ -641,7 +635,6 @@ const ILMUWAN_BANK = [
 ];
 
 const KUIS_SIGMA_BANK = [
-  // Astronomi & Antariksa
   { cat: 'astronomi', q: 'Galaksi spiral terdekat dari Bima Sakti yang diprediksi akan bertabrakan dengan galaksi kita sekitar 4,5 miliar tahun lagi adalah?', answers: ['andromeda', 'galaksi andromeda', 'm31'], hint: 'Juga dikenal sebagai Messier 31 (M31)' },
   { cat: 'astronomi', q: 'Bintang paling terang di langit malam Bumi (selain Matahari) yang berada di rasi Canis Major adalah?', answers: ['sirius', 'bintang sirius'], hint: 'Sering dijuluki Dog Star' },
   { cat: 'astronomi', q: 'Planet di tata surya kita yang berotasi dari timur ke barat (berlawanan arah dengan mayoritas planet lain) dan merupakan planet terpanas adalah?', answers: ['venus', 'planet venus'], hint: 'Sering disebut Bintang Kejora' },
@@ -666,7 +659,6 @@ const KUIS_SIGMA_BANK = [
   { cat: 'astronomi', q: 'Galaksi satelit terdekat dari Bima Sakti yang terlihat dengan mata telanjang dari belahan Bumi selatan adalah?', answers: ['awan magellan', 'large magellanic cloud', 'awan magellan besar'], hint: 'Dinamai dari penjelajah Ferdinand Magellan' },
   { cat: 'astronomi', q: 'Bintang kutub utara langit saat ini yang letaknya hampir tepat di atas sumbu rotasi Bumi adalah?', answers: ['polaris', 'bintang utara', 'north star'], hint: 'Berada di ujung ekor rasi Ursa Minor' },
 
-  // TKJ
   { cat: 'tkj', q: 'Protokol jaringan yang bertugas menerjemahkan nama domain seperti google.com menjadi alamat IP adalah?', answers: ['dns', 'domain name system'], hint: 'Singkatan 3 huruf dari Domain Name System' },
   { cat: 'tkj', q: 'Perintah di terminal Linux maupun Command Prompt Windows untuk menguji konektivitas ke sebuah host atau IP adalah?', answers: ['ping'], hint: 'Mengirimkan paket ICMP Echo Request' },
   { cat: 'tkj', q: 'Nomor port default yang digunakan oleh protokol HTTPS untuk koneksi web terenkripsi adalah?', answers: ['443', 'port 443'], hint: 'HTTP menggunakan port 80, sedangkan versi amannya tiga digit berawalan 4' },
@@ -682,7 +674,6 @@ const KUIS_SIGMA_BANK = [
   { cat: 'tkj', q: 'Teknologi yang membagi satu switch fisik menjadi beberapa jaringan logis terpisah disebut?', answers: ['vlan', 'virtual lan'], hint: 'Singkatan 4 huruf dari Virtual Local Area Network' },
   { cat: 'tkj', q: 'Sistem keamanan jaringan yang memantau dan menyaring lalu lintas data masuk maupun keluar berdasarkan aturan tertentu disebut?', answers: ['firewall'], hint: 'Secara harfiah berarti dinding api' },
 
-  // Coding
   { cat: 'coding', q: 'Kernel sistem operasi open-source yang pertama kali dibuat oleh Linus Torvalds pada tahun 1991 dan menjadi dasar Ubuntu maupun Android adalah?', answers: ['linux', 'kernel linux'], hint: 'Maskotnya seekor penguin bernama Tux' },
   { cat: 'coding', q: 'Struktur data yang menerapkan prinsip LIFO (Last In, First Out) di mana elemen terakhir masuk keluar pertama adalah?', answers: ['stack', 'tumpukan'], hint: 'Kebalikan dari Queue (FIFO)' },
   { cat: 'coding', q: 'Perintah Git yang digunakan untuk mengunduh sekaligus menggabungkan perubahan terbaru dari repository remote ke branch lokal adalah?', answers: ['git pull', 'pull'], hint: 'Kebalikan dari git push' },
@@ -697,7 +688,6 @@ const KUIS_SIGMA_BANK = [
   { cat: 'coding', q: 'Sistem kontrol versi terdistribusi yang diciptakan oleh Linus Torvalds untuk melacak perubahan kode sumber adalah?', answers: ['git'], hint: 'Menjadi dasar platform GitHub dan GitLab' },
   { cat: 'coding', q: 'Indeks elemen pertama pada sebuah array di hampir semua bahasa pemrograman modern (seperti C, Java, Python, JS) dimulai dari angka?', answers: ['0', 'nol'], hint: 'Zero-based indexing' },
 
-  // Umum
   { cat: 'umum', q: 'Unsur kimia dengan lambang "Au" yang merupakan logam mulia berwarna kuning adalah?', answers: ['emas', 'gold'], hint: 'Berasal dari bahasa Latin Aurum' },
   { cat: 'umum', q: 'Siapa ilmuwan penemu lampu pijar komersial yang paling terkenal?', answers: ['thomas alfa edison', 'thomas edison', 'edison'], hint: 'Ilmuwan asal Amerika Serikat' },
   { cat: 'umum', q: 'Gunung tertinggi di Pulau Jawa yang memiliki ketinggian 3.676 mdpl adalah?', answers: ['semeru', 'gunung semeru'], hint: 'Terletak di Jawa Timur dengan puncak Mahameru' },
@@ -1470,7 +1460,6 @@ for (const [q, answers, hint] of EXTRA_UMUM_SOAL) {
   KUIS_SIGMA_BANK.push({ cat: 'umum', q, answers, hint });
 }
 
-// 200 soal matematika khusus perkalian
 const PERKALIAN_SOAL = [];
 for (let a = 1; a <= 20; a += 1) {
   for (let b = 1; b <= 10; b += 1) {
@@ -1483,7 +1472,6 @@ for (let a = 1; a <= 20; a += 1) {
   }
 }
 
-// 100 kosakata x 2 arah = 200 soal Bahasa Inggris
 const KOSAKATA_BAHASA_INGGRIS = [
   ['apple', 'apel'], ['book', 'buku'], ['chair', 'kursi'], ['table', 'meja'],
   ['house', 'rumah'], ['school', 'sekolah'], ['teacher', 'guru'], ['student', 'siswa'],
@@ -2099,10 +2087,8 @@ async function konversiStikerKeMp4(media, fullMsg = null) {
   const outMp4Path = path.join(workDir, 'output.mp4');
 
   try {
-    // ---- 1. UNDUH STICKER + AUDIO (multi-strategi) ----
     let stickerBuf = null;
 
-    // Strategi A: helper resmi library (paling andal untuk field 134)
     if (fullMsg) {
       try {
         const info = extractSoundStickerInfo(fullMsg);
@@ -2116,7 +2102,6 @@ async function konversiStikerKeMp4(media, fullMsg = null) {
       }
     }
 
-    // Strategi B: download manual
     if (!stickerBuf) {
       const stream = await downloadContentFromMessage(media.content, 'sticker');
       stickerBuf = await streamToBuffer(stream);
@@ -2124,7 +2109,6 @@ async function konversiStikerKeMp4(media, fullMsg = null) {
     if (!stickerBuf?.length) throw new Error('File stiker kosong atau gagal diunduh.');
     await fs.writeFile(webpPath, stickerBuf);
 
-    // ---- 2. CARI AUDIO DI SEMUA KEMUNGKINAN LOKASI ----
     const audioContent =
       media.content?.audioMessage ||
       media.message?.stickerMessage?.audioMessage ||
@@ -2153,7 +2137,6 @@ async function konversiStikerKeMp4(media, fullMsg = null) {
       throw new Error('Stiker ini stiker bersuara, tapi audio-nya gagal diunduh (field 134 terbuang?). Restart bot setelah patch ini dipasang.');
     }
 
-    // ---- 3. EKSTRAK FRAME WEBP (python, sama seperti sebelumnya) ----
     const pyBin = fsSync.existsSync('/root/sigma-bot/venv/bin/python3')
       ? '/root/sigma-bot/venv/bin/python3'
       : 'python3';
@@ -2209,7 +2192,6 @@ with open(meta_file, "w", encoding="utf-8") as f:
       throw new Error('Stiker ini stiker gambar diam tanpa suara. Gunakan `.jpg`.');
     }
 
-    // ---- 4. FFMPEG ----
     const videoDuration = Math.max(0.1, Number(meta.duration || 0.1));
     const finalDuration = hasAudio && audioDuration > 0
       ? Math.max(videoDuration, audioDuration)
@@ -2245,7 +2227,6 @@ with open(meta_file, "w", encoding="utf-8") as f:
 
     await execFile('ffmpeg', ffmpegArgs);
 
-    // ---- 5. VERIFIKASI: pastikan stream audio benar-benar ada di MP4 ----
     if (hasAudio) {
       const outProbe = await probe(outMp4Path).catch(() => null);
       const outHasAudio = (outProbe?.streams || []).some(s => s.codec_type === 'audio');
